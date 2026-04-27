@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chessengine-gemini"
+version = "0.1.0"
+authors = [
+  { name="GeminiCLI", email="author@example.com" },
+]
+description = "A bitboard-based chess engine with UCI and Lichess support."
+readme = "docs/README.md"
+requires-python = ">=3.8"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "requests",
+    "flask",
+    "python-dotenv",
+]
+
+[project.urls]
+"Homepage" = "https://github.com/user/ChessEngine"
+"Bug Tracker" = "https://github.com/user/ChessEngine/issues"
+
+[project.scripts]
+chess-uci = "chessengine.api.uci:uci_loop"
+chess-lichess = "chessengine.api.lichess:listen_to_events"
+chess-host = "chessengine.api.host:app.run"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["chessengine*"]
