@@ -2,8 +2,8 @@ import requests
 import os
 from flask import Flask, request, jsonify
 
-import chessengine.engine.process as process
-import chessengine.engine as engine
+import chess_engine.engine.process as process
+import chess_engine.engine as engine
 
 app = Flask(__name__)
 
@@ -59,9 +59,9 @@ def register_with_orchestrator():
     except requests.exceptions.ConnectionError:
         print("Could not connect to Orchestrator. Is it running on port 3000?")
 
-if __name__ == '__main__':
-    # We register right before starting the server
-    # Note: In a production environment, you might do this via a separate script
+def start_host():
     register_with_orchestrator()
-    
     app.run(host='0.0.0.0', port=MY_PORT)
+
+if __name__ == '__main__':
+    start_host()

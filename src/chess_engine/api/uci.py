@@ -1,6 +1,6 @@
 import sys
-import chessengine.engine as engine
-import chessengine.engine.process as process
+import chess_engine.engine as engine
+import chess_engine.engine.process as process
 
 def uci_loop():
     gs = None

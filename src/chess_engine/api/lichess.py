@@ -3,11 +3,14 @@ import json
 import threading
 import sys
 import os
+from dotenv import load_dotenv
 
-import engine
-import engine.process
+import chess_engine.engine as engine
+import chess_engine.engine.process as process
 
 # Configuration
+load_dotenv()
+
 API_URL = "https://lichess.org/api"
 TOKEN = os.getenv("LICHESS_TOKEN")
 

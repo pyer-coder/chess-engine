@@ -1,6 +1,7 @@
 import random
 import time
-import chessengine.engine.process as process
+import chess_engine.engine.process as process
+
 
 # ---------------------------------------------------------------------------
 # Zobrist Hashing
@@ -917,7 +918,6 @@ def get_best_move(gs, max_depth, optimal_time=None, max_time=None, time_limit=No
 
                 # Live progress heartbeat (overwrites same line)
                 try:
-                    import chessengine.engine.process as process
                     mv_str = process.translate_move(move)
                 except Exception:
                     mv_str = str(move)
@@ -982,7 +982,7 @@ def get_best_move(gs, max_depth, optimal_time=None, max_time=None, time_limit=No
 
         elapsed = time.time() - start_time
         try:
-            import chessengine.engine.process as process
+            import chess_engine.engine.process as process
             move_str = process.translate_move(best_move[0])
         except Exception:
             move_str = str(best_move[0])
