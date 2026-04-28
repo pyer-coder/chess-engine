@@ -1,10 +1,24 @@
 import sys
+import argparse
 import chess_engine.engine as engine
 import chess_engine.engine.process as process
 
-def uci_loop():
+# Try to import C++ engine
+CPP_ENGINE_AVAILABLE = False
+try:
+    import chess_engine.cpp_engine as cpp_engine
+    CPP_ENGINE_AVAILABLE = True
+except ImportError:
+    pass
+
+def uci_loop(engine_choice='cpp'):
     gs = None
-    depth = 5
+    depth = 15
+    
+    use_cpp = (engine_choice == 'cpp' and CPP_ENGINE_AVAILABLE)
+    if engine_choice == 'cpp' and not CPP_ENGINE_AVAILABLE:
+        print("info string C++ engine not available, falling back to Python engine", file=sys.stderr)
+        use_cpp = False
 
     while True:
         line = sys.stdin.readline()
@@ -19,7 +33,8 @@ def uci_loop():
         cmd = parts[0]
 
         if cmd == "uci":
-            print("id name MyChessEngine")
+            engine_name = "MyChessEngine (C++)" if use_cpp else "MyChessEngine (Python)"
+            print(f"id name {engine_name}")
             print("id author GeminiCLI")
             print("uciok")
             sys.stdout.flush()
@@ -29,12 +44,16 @@ def uci_loop():
             sys.stdout.flush()
 
         elif cmd == "ucinewgame":
-            # Reset engine state if needed
-            engine.TRANSPOSITION_TABLE.clear()
-            engine.HISTORY_TABLE.clear()
+            if not use_cpp:
+                engine.TRANSPOSITION_TABLE.clear()
+                engine.HISTORY_TABLE.clear()
+            else:
+                # C++ engine might need reset if we exposed it, but current bindings
+                # don't persist state between get_best_move calls except TT.
+                # Actually, in bindings.cpp, TT is global.
+                pass
 
         elif cmd == "position":
-            # Handle 'position startpos moves ...' or 'position fen ...'
             if parts[1] == "startpos":
                 board_array = [
                     ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
@@ -52,22 +71,19 @@ def uci_loop():
                 if "moves" in parts:
                     idx = parts.index("moves")
                     for move_str in parts[idx+1:]:
-                        # Parse move_str like 'e2e4'
                         apply_uci_move(gs, move_str)
             
             elif parts[1] == "fen":
-                # FEN parsing would go here. For now, we support startpos primarily.
+                # FEN parsing would go here.
                 pass
 
         elif cmd == "go":
             if gs is None:
                 continue
             
-            # Default time management
             optimal_time = 1.0
             max_time = 10.0
             
-            # Parse time parameters
             try:
                 current_move = len(gs.history) // 2 + 1
                 if "wtime" in parts and gs.current_turn == 'white':
@@ -85,15 +101,27 @@ def uci_loop():
             except:
                 pass
 
-            # Search
-            move_data, score = engine.get_best_move(gs, 15, optimal_time=optimal_time, max_time=max_time)
-            if move_data:
-                move, p_type = move_data
-                start, end = move
-                uci_move = translate_to_uci(start) + translate_to_uci(end)
-                if p_type.endswith('P') and (end // 8 == 0 or end // 8 == 7):
-                    uci_move += 'q'
-                print(f"bestmove {uci_move}")
+            if use_cpp:
+                # Convert Python GameState to C++ GameState
+                cpp_gs = cpp_engine.GameState(gs.bitboards, gs.castling_rights, gs.en_passant_sq)
+                cpp_gs.current_turn = 0 if gs.current_turn == 'white' else 1
+                
+                move_data, score = cpp_engine.get_best_move(cpp_gs, 15, optimal_time, max_time)
+                if move_data and move_data[0] is not None:
+                    (start, end), p_type = move_data
+                    uci_move = translate_to_uci(start) + translate_to_uci(end)
+                    if p_type.endswith('P') and (end // 8 == 0 or end // 8 == 7):
+                        uci_move += 'q'
+                    print(f"bestmove {uci_move}")
+            else:
+                move_data, score = engine.get_best_move(gs, 15, optimal_time=optimal_time, max_time=max_time)
+                if move_data:
+                    move, p_type = move_data
+                    start, end = move
+                    uci_move = translate_to_uci(start) + translate_to_uci(end)
+                    if p_type.endswith('P') and (end // 8 == 0 or end // 8 == 7):
+                        uci_move += 'q'
+                    print(f"bestmove {uci_move}")
             sys.stdout.flush()
 
         elif cmd == "quit":
@@ -109,7 +137,6 @@ def apply_uci_move(gs, move_str):
     start_sq = start_rank * 8 + start_file
     end_sq = end_rank * 8 + end_file
     
-    # Find piece type at start_sq
     p_type = None
     for k, v in gs.bitboards.items():
         if len(k) == 2 and (v & (1 << start_sq)):
@@ -124,4 +151,7 @@ def translate_to_uci(sq_idx):
     return f"{chr(ord('a') + file)}{rank + 1}"
 
 if __name__ == "__main__":
-    uci_loop()
+    parser = argparse.ArgumentParser(description="UCI interface for MyChessEngine")
+    parser.add_argument("--engine", choices=['cpp', 'py'], default='cpp', help="Engine implementation to use")
+    args = parser.parse_args()
+    uci_loop(engine_choice=args.engine)
