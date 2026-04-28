@@ -286,5 +286,31 @@ class TestEngine(unittest.TestCase):
         best_move, score = engine.get_best_move(gs, 2, optimal_time=0.5, max_time=1.0)
         self.assertIsNotNone(best_move)
 
+    def test_opening_book(self):
+        # Initial board setup
+        board = [
+            ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
+            ["bP", "bP", "bP", "bP", "bP", "bP", "bP", "bP"],
+            ["", "", "", "", "", "", "", ""],
+            ["", "", "", "", "", "", "", ""],
+            ["", "", "", "", "", "", "", ""],
+            ["", "", "", "", "", "", "", ""],
+            ["wP", "wP", "wP", "wP", "wP", "wP", "wP", "wP"],
+            ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"]
+        ]
+        bb = process.get_bitboards(board)
+        gs = engine.GameState(bb)
+        gs.current_turn = 'white'
+
+        # This should hit the opening book and return instantly
+        best_move, score = engine.get_best_move(gs, 5)
+
+        self.assertIsNotNone(best_move)
+        
+        # Verify it's one of the standard first moves [e2e4, d2d4, g1f3, c2c4]
+        import chess_engine.api.uci as uci
+        uci_move = uci.translate_to_uci(best_move[0][0]) + uci.translate_to_uci(best_move[0][1])
+        self.assertIn(uci_move, ["e2e4", "d2d4", "g1f3", "c2c4"])
+
 if __name__ == '__main__':
     unittest.main()

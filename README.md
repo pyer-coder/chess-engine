@@ -8,6 +8,7 @@ A bitboard-based chess engine implemented in Python, featuring a Negamax search 
 - **Search Algorithms:** Negamax with Alpha-Beta pruning, Quiescence search, Iterative Deepening, and Aspiration Windows.
 - **Move Ordering:** MVV-LVA, Killer moves, and History heuristic.
 - **Evaluation:** Tapered evaluation with material and Piece-Square Tables (PST).
+- **Opening Book:** Lightweight deterministic opening book for faster early-game responses.
 - **UCI Support:** Compatible with standard chess GUIs like Arena, Cute Chess, or Fritz.
 - **Lichess Bot:** Built-in support for playing on Lichess as a bot.
 - **Flask API:** Optional REST API for remote move calculations.

@@ -854,6 +854,16 @@ def get_best_move(gs, max_depth, optimal_time=None, max_time=None, time_limit=No
     """
     global KILLER_MOVES, HISTORY_TABLE, TRANSPOSITION_TABLE, NODES_SEARCHED
 
+    # Check opening book first
+    try:
+        import chess_engine.engine.opening_book as opening_book
+        book_move = opening_book.get_book_move(gs)
+        if book_move:
+            print(f"[*] Opening book hit: {book_move}")
+            return book_move, 0
+    except Exception as e:
+        print(f"[*] Opening book error: {e}")
+
     # Compatibility shim for old single time_limit parameter
     if time_limit is not None:
         if optimal_time is None: optimal_time = time_limit * 0.4
