@@ -68,6 +68,40 @@ def print_board(bitboards):
     res += "  A B C D E F G H\n"
     return res
 
+def calculate_time_allocation(current_move, time_left, increment):
+    """
+    Centrally calculates the optimal and maximum time for the next search.
+    
+    current_move: 1-based move count (e.g. len(gs.history) // 2 + 1)
+    time_left: current player's remaining time in seconds
+    increment: current player's increment per move in seconds
+    """
+    if current_move < 15:
+        estimated_moves = 40
+    elif current_move < 30:
+        estimated_moves = 30
+    else:
+        estimated_moves = 20
+
+    if increment > 0:
+        # Increment Games: safer allocation
+        optimal_time = (time_left / estimated_moves) + (increment * 0.8)
+        max_time = time_left / 2.0
+    else:
+        # No-Increment Games: avoid flagging
+        usable_time = max(0, time_left - 0.5)
+        optimal_time = usable_time / estimated_moves
+        max_time = usable_time / (estimated_moves * 0.5)
+
+    # Boundaries
+    optimal_time = max(optimal_time, 0.1)
+    max_time = max(max_time, 0.2)
+    
+    if optimal_time > max_time:
+        optimal_time = max_time
+
+    return optimal_time, max_time
+
 # some code to test the bitboard generation from a board state:
 if __name__ == "__main__":
     test_board = [
@@ -83,5 +117,3 @@ if __name__ == "__main__":
     bitboards = get_bitboards(test_board)
     for piece, bb in bitboards.items():
         print(f"{piece}: {bb:064b}")
-
-    

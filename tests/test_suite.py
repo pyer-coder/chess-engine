@@ -312,5 +312,29 @@ class TestEngine(unittest.TestCase):
         uci_move = uci.translate_to_uci(best_move[0][0]) + uci.translate_to_uci(best_move[0][1])
         self.assertIn(uci_move, ["e2e4", "d2d4", "g1f3", "c2c4"])
 
+    def test_time_allocation(self):
+        # Test various scenarios for time allocation
+        
+        # 1. Opening with increment
+        opt, mx = process.calculate_time_allocation(current_move=5, time_left=180, increment=2)
+        self.assertAlmostEqual(opt, (180/40) + (2*0.8))
+        self.assertEqual(mx, 90.0)
+
+        # 2. Middlegame with increment
+        opt, mx = process.calculate_time_allocation(current_move=20, time_left=100, increment=2)
+        self.assertAlmostEqual(opt, (100/30) + (2*0.8))
+        self.assertEqual(mx, 50.0)
+
+        # 3. No-increment safety buffer
+        opt, mx = process.calculate_time_allocation(current_move=20, time_left=10, increment=0)
+        usable = 10 - 0.5
+        self.assertAlmostEqual(opt, usable / 30)
+        self.assertAlmostEqual(mx, usable / 15)
+
+        # 4. Minimum time boundaries
+        opt, mx = process.calculate_time_allocation(current_move=40, time_left=0.2, increment=0)
+        self.assertEqual(opt, 0.1) # Minimum floor
+        self.assertEqual(mx, 0.2) # Minimum floor
+
 if __name__ == '__main__':
     unittest.main()

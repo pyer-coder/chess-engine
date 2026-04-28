@@ -149,31 +149,23 @@ def handle_state(game_id, moves_list, color, wtime, btime, winc, binc):
         apply_uci_move(gs, m)
     
     if gs.current_turn == color:
-        # Time Management: target ~5% of remaining time + increment
+        # Time Management
         my_time = wtime if color == 'white' else btime
         my_inc = winc if color == 'white' else binc
         
         # Convert ms to seconds
         my_time_s = my_time / 1000.0
         my_inc_s = my_inc / 1000.0
-        my_inc_f = (5 - my_inc_s) * (my_time_s / 20.0)
         
-        optimal_time = min((my_time_s / 20.0) + (my_inc_s * 0.8), my_time_s / 40)
-        max_time = (my_time_s / 1.5) - my_inc_s
-
-        optimal_time = min(optimal_time, max_time)
-        
-        # Ensure minimum thinking time
-        optimal_time = max(optimal_time, 0.1)
-        max_time = max(max_time, 0.2)
+        current_move = len(gs.history) // 2 + 1
+        optimal_time, max_time = process.calculate_time_allocation(current_move, my_time_s, my_inc_s)
 
         print(f"[*] Engine is analyzing. Optimal: {optimal_time:.2f}s | Max: {max_time:.2f}s...")
         
         # Iterative deepening with soft TM
-        move_data, score = engine.get_best_move(gs, 15, optimal_time=optimal_time, max_time=max_time)
+        move_data, score = engine.get_best_move(gs, 15, optimal_time=optimal_time, max_time=max_time - 1) # latency buffer
         
         if move_data:
-            # ... (existing code)
             move, p_type = move_data
             start, end = move
             uci_move = translate_to_uci(start) + translate_to_uci(end)

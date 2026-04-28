@@ -888,6 +888,7 @@ def get_best_move(gs, max_depth, optimal_time=None, max_time=None, time_limit=No
 
     best_move  = legal_moves[0]
     best_value = -INF
+    last_iter_value = -INF
     aspiration_delta = 50
 
     for current_depth in range(1, max_depth + 1):
@@ -926,20 +927,11 @@ def get_best_move(gs, max_depth, optimal_time=None, max_time=None, time_limit=No
                 if max_time and (time.time() - start_time) >= max_time:
                     return best_move, best_value
 
-                # Live progress heartbeat (overwrites same line)
+                # Live progress heartbeat
                 try:
                     mv_str = process.translate_move(move)
                 except Exception:
                     mv_str = str(move)
-                
-                '''
-                if current_depth >= 2:
-                    print(
-                        f"  -> Depth {current_depth} | Analyzing {p_type} {mv_str} "
-                        f"({idx + 1}/{len(legal_moves)}) | Nodes: {NODES_SEARCHED} | Time: {time.time()-start_time:.2f}s",
-                        end='\r', flush=True
-                    )
-                '''
 
                 gs.make_move(move, p_type)
                 val = -negamax(gs, current_depth - 1, -beta, -current_alpha, ply=1)
@@ -973,21 +965,23 @@ def get_best_move(gs, max_depth, optimal_time=None, max_time=None, time_limit=No
             else:
                 break
 
-        # Stability tracking: if best move changed frequently AND we are nearing the 
-        # time limit, increase optimal time to allow further exploration.
-        if best_move_changes > 0 and optimal_time and max_time and elapsed >= optimal_time * 0.6:
-            # Shift optimal time towards max time if unstable
+        # Enhanced Stability Detection
+        value_instability = current_depth > 1 and abs(depth_best_value - last_iter_value) > 50
+        
+        if (best_move_changes > 0 or value_instability) and optimal_time and max_time and elapsed >= optimal_time * 0.6:
+            # Extension factor: 0.8 if both, 0.5 if either
+            factor = 0.8 if (best_move_changes > 0 and value_instability) else 0.5
             old_opt = optimal_time
-            optimal_time = min(max_time, optimal_time + (max_time - optimal_time) * 0.5)
+            optimal_time = min(max_time, optimal_time * (1 + factor))
             if optimal_time > old_opt:
-                print(f"\n[*] Instability detected at depth {current_depth} ({best_move_changes} changes). "
-                      f"Near optimal limit ({elapsed:.2f}s / {old_opt:.2f}s). "
+                print(f"\n[*] Instability detected at depth {current_depth} "
+                      f"({best_move_changes} moves changed, "
+                      f"swing: {abs(depth_best_value - last_iter_value) if current_depth > 1 else 0}). "
                       f"Extended: {optimal_time:.2f}s")
-
 
         # Commit depth result
         best_move  = depth_best_move
-        best_value = depth_best_value
+        last_iter_value = best_value = depth_best_value
         aspiration_delta = 50
 
         elapsed = time.time() - start_time
@@ -1000,4 +994,4 @@ def get_best_move(gs, max_depth, optimal_time=None, max_time=None, time_limit=No
         print(f"Depth {current_depth} | {elapsed:.2f}s | "
               f"{best_move[1]} {move_str} | score {best_value} | nodes {NODES_SEARCHED}")
 
-    return best_move, best_value    
+    return best_move, best_value

@@ -69,19 +69,15 @@ def uci_loop():
             
             # Parse time parameters
             try:
-                # Basic UCI time management:
-                # optimal_time = (time / 20) + (inc * 0.8)
-                # max_time = (time / 2)
+                current_move = len(gs.history) // 2 + 1
                 if "wtime" in parts and gs.current_turn == 'white':
                     wtime = int(parts[parts.index("wtime") + 1]) / 1000.0
                     winc = int(parts[parts.index("winc") + 1]) / 1000.0 if "winc" in parts else 0
-                    optimal_time = (wtime / 20.0) + (winc * 0.8)
-                    max_time = wtime / 2.0
+                    optimal_time, max_time = process.calculate_time_allocation(current_move, wtime, winc)
                 elif "btime" in parts and gs.current_turn == 'black':
                     btime = int(parts[parts.index("btime") + 1]) / 1000.0
                     binc = int(parts[parts.index("binc") + 1]) / 1000.0 if "binc" in parts else 0
-                    optimal_time = (btime / 20.0) + (binc * 0.8)
-                    max_time = btime / 2.0
+                    optimal_time, max_time = process.calculate_time_allocation(current_move, btime, binc)
                 
                 if "movetime" in parts:
                     max_time = int(parts[parts.index("movetime") + 1]) / 1000.0
